@@ -1,0 +1,35 @@
+spring:
+  application:
+    name: todo-management-api
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/ToDo%20Management%20Application}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      "hibernate.default_schema": todo_app
+  flyway:
+    enabled: true
+    default-schema: todo_app
+    schemas:
+      - todo_app
+    create-schemas: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+app:
+  security:
+    jwt:
+      secret: ${JWT_SECRET}
+      issuer: ${JWT_ISSUER:todo-management-api}
+      access-token-ttl: ${JWT_ACCESS_TOKEN_TTL:15m}
