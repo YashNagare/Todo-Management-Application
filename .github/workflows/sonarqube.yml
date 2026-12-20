@@ -1,0 +1,76 @@
+name: SonarQube
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+jobs:
+  build:
+    name: Build and analyze
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          fetch-depth: 0
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: Todo Management Application Frontend/package-lock.json
+
+      - name: Start PostgreSQL
+        shell: pwsh
+        run: |
+          Start-Service postgresql-x64-17
+          $env:PGPASSWORD = 'root'
+          & 'C:\Program Files\PostgreSQL\17\bin\createdb.exe' --username postgres todo_test
+
+      - name: Build and test backend with coverage
+        working-directory: Todo Management Application Backend
+        env:
+          TEST_DB_URL: jdbc:postgresql://localhost:5432/todo_test
+          TEST_DB_USERNAME: postgres
+          TEST_DB_PASSWORD: root
+        run: .\mvnw.cmd --batch-mode verify
+
+      - name: Install frontend dependencies
+        working-directory: Todo Management Application Frontend
+        run: npm ci
+
+      - name: Lint and build frontend
+        working-directory: Todo Management Application Frontend
+        run: |
+          npm run lint
+          npm run build
+
+      - name: Cache SonarQube packages
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.sonar/cache
+          key: ${{ runner.os }}-sonar
+          restore-keys: ${{ runner.os }}-sonar
+
+      - uses: SonarSource/sonarqube-auth-action@v1.2
+        id: auth
+
+      - name: SonarQube Scan
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        with:
+          args: >
+            -Dsonar.organization=yashnagare
+            -Dsonar.projectKey=todo-management-application

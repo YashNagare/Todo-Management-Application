@@ -69,6 +69,34 @@ npm run lint
 npm run build
 ```
 
+## SonarQube
+
+The root `sonar-project.properties` configures one SonarQube project to analyze
+the Java backend and TypeScript frontend together. Backend coverage is produced
+by JaCoCo during Maven's `verify` phase; the frontend is analyzed for issues
+without coverage until frontend tests and a coverage reporter are added.
+
+Create a SonarQube project with the key `todo-management-application` in the
+`yashnagare` organization. The GitHub Actions workflow builds and tests both
+applications, then authenticates with GitHub OIDC and submits the analysis on
+pushes to `main` and pull requests. Configure the SonarQube GitHub OIDC
+connection for the repository; the workflow does not use a `SONAR_TOKEN`
+secret or `SONAR_HOST_URL` variable.
+
+To run analysis locally, install SonarScanner CLI and configure authentication
+for your SonarQube instance, then run:
+
+```powershell
+Set-Location 'Todo Management Application Backend'
+.\mvnw.cmd verify
+Set-Location '..\Todo Management Application Frontend'
+npm ci
+npm run lint
+npm run build
+Set-Location '..'
+sonar-scanner
+```
+
 ## Branch and commit workflow
 
 - Keep `main` as the stable branch.
