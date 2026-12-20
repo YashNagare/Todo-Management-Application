@@ -426,6 +426,7 @@ function TodoWorkspace({ token, onUnauthorized }: TodoWorkspaceProps) {
 
       {editorTodo !== undefined && (
         <TodoEditor
+          key={editorTodo?.id ?? 'new-task'}
           initialTodo={editorTodo ?? undefined}
           isSaving={isSaving}
           onCancel={() => setEditorTodo(undefined)}
