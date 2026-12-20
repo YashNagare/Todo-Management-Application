@@ -1,3 +1,5 @@
+import { logError } from '../../logger'
+
 export type TodoStatus = 'TODO' | 'IN_PROGRESS' | 'COMPLETED'
 export type TodoPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT'
 
@@ -98,15 +100,21 @@ async function request(
     })
   } catch (error) {
     if (error instanceof TypeError) {
+      logError('Todo API request could not reach the server', { endpoint: path }, error)
       throw new Error('Could not reach the server. Check that the backend is running.')
     }
     throw error
   }
 
   if (response.status === 401) {
+    logError('Todo API request was unauthorized', { endpoint: path })
     throw new UnauthorizedError()
   }
   if (!response.ok) {
+    logError('Todo API request failed', {
+      endpoint: path,
+      status: response.status,
+    })
     const message =
       response.status === 400
         ? 'The task details or request are invalid.'
@@ -122,6 +130,7 @@ async function request(
 async function readTodo(response: Response): Promise<Todo> {
   const result: unknown = await response.json()
   if (!isTodo(result)) {
+    logError('Todo API returned an invalid task response')
     throw new Error('The server returned an invalid task.')
   }
   return result
@@ -142,6 +151,7 @@ export async function listTodos(
   const result: unknown = await response.json()
 
   if (!isTodoPage(result)) {
+    logError('Todo API returned an invalid task list')
     throw new Error('The server returned an invalid task list.')
   }
 

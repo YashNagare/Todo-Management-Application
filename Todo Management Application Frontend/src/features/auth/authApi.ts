@@ -1,3 +1,5 @@
+import { logError } from '../../logger'
+
 export interface RegisterCredentials {
   name: string
   email: string
@@ -16,13 +18,23 @@ export interface AccessTokenResponse {
 }
 
 async function post(path: string, body: object, failureMessage: string) {
-  const response = await fetch(`/api/v1/auth/${path}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
+  let response: Response
+  try {
+    response = await fetch(`/api/v1/auth/${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  } catch (error) {
+    logError('Authentication request could not reach the server', { endpoint: path }, error)
+    throw error
+  }
 
   if (!response.ok) {
+    logError('Authentication request failed', {
+      endpoint: path,
+      status: response.status,
+    })
     throw new Error(failureMessage)
   }
 
@@ -61,6 +73,7 @@ export async function login(credentials: LoginCredentials) {
   )
 
   if (!isAccessTokenResponse(response)) {
+    logError('Authentication response was invalid', { endpoint: 'login' })
     throw new Error('The server returned an invalid login response.')
   }
 
