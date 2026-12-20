@@ -1,5 +1,7 @@
 package org.example.TodoManagementApplication.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.example.TodoManagementApplication.dto.request.LoginRequest;
 import org.example.TodoManagementApplication.dto.request.RegisterRequest;
 import org.example.TodoManagementApplication.dto.response.AccessTokenResponse;
@@ -16,6 +18,8 @@ import java.util.Locale;
 
 @Service
 public class AuthService {
+
+    private static final Logger logger = LoggerFactory.getLogger(AuthService.class);
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -40,6 +44,7 @@ public class AuthService {
 
         User user = new User(request.name().trim(), email, passwordEncoder.encode(request.password()));
         User savedUser = userRepository.saveAndFlush(user);
+        logger.info("Account registered: userId={}", savedUser.getId());
         return new RegisteredUserResponse(
                 savedUser.getId(),
                 savedUser.getName(),
@@ -56,6 +61,7 @@ public class AuthService {
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw new BadCredentialsException("Invalid email or password");
         }
+        logger.info("User authenticated: userId={}", user.getId());
         return jwtTokenService.issueFor(user);
     }
 

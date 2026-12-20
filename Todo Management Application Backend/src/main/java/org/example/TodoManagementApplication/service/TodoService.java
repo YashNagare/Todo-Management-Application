@@ -1,6 +1,8 @@
 package org.example.TodoManagementApplication.service;
 
 import jakarta.persistence.EntityNotFoundException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.example.TodoManagementApplication.dto.request.ReplaceTodoRequest;
 import org.example.TodoManagementApplication.dto.request.TodoRequest;
 import org.example.TodoManagementApplication.dto.response.TodoPageResponse;
@@ -25,6 +27,8 @@ import java.util.UUID;
 @Service
 public class TodoService {
 
+    private static final Logger logger = LoggerFactory.getLogger(TodoService.class);
+
     private static final Set<String> SORTABLE_FIELDS =
             Set.of("createdAt", "updatedAt", "dueDate", "title", "status", "priority");
 
@@ -48,7 +52,9 @@ public class TodoService {
                 request.priority() == null ? TodoPriority.MEDIUM : request.priority(),
                 request.dueDate()
         );
-        return toResponse(todoRepository.save(todo));
+        Todo savedTodo = todoRepository.save(todo);
+        logger.info("Todo created: userId={}, todoId={}", userId, savedTodo.getId());
+        return toResponse(savedTodo);
     }
 
     @Transactional(readOnly = true)
@@ -73,6 +79,7 @@ public class TodoService {
                 userId,
                 PageRequest.of(page, size, Sort.by(sortDirection, sortBy))
         );
+        logger.info("Todo list retrieved: userId={}, count={}", userId, todos.getNumberOfElements());
         return new TodoPageResponse(
                 todos.getContent().stream().map(this::toResponse).toList(),
                 todos.getNumber(),
@@ -84,7 +91,9 @@ public class TodoService {
 
     @Transactional(readOnly = true)
     public TodoResponse get(UUID userId, UUID todoId) {
-        return toResponse(findOwnedTodo(userId, todoId));
+        TodoResponse todo = toResponse(findOwnedTodo(userId, todoId));
+        logger.info("Todo retrieved: userId={}, todoId={}", userId, todoId);
+        return todo;
     }
 
     @Transactional
@@ -97,12 +106,14 @@ public class TodoService {
                 request.priority(),
                 request.dueDate()
         );
+        logger.info("Todo updated: userId={}, todoId={}", userId, todoId);
         return toResponse(todo);
     }
 
     @Transactional
     public void delete(UUID userId, UUID todoId) {
         todoRepository.delete(findOwnedTodo(userId, todoId));
+        logger.info("Todo deleted: userId={}, todoId={}", userId, todoId);
     }
 
     private Todo findOwnedTodo(UUID userId, UUID todoId) {
